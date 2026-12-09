@@ -1,0 +1,25 @@
+name: test
+on:
+  pull_request:
+  merge_group:
+    types: [checks_requested]
+  push:
+    branches:
+      - 'mergify/**'
+      - 'trunk-merge/**'
+      - 'trunk-temp/**'
+      - 'aviator/**'
+      - 'av/**'
+jobs:
+  test:
+    name: test
+    runs-on: ubicloud-standard-2
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: slow stand-in for pants test (queue runs only)
+        if: ${{ github.event_name == 'merge_group' || github.event_name == 'push' || github.event.pull_request.draft == true }}
+        run: |
+          echo "slow step start $(date -u +%T)"; sleep 150; echo "slow step end $(date -u +%T)"
+      - name: one-head check
+        run: python3 check_one_head.py
