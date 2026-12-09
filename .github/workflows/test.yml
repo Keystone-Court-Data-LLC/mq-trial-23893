@@ -3,13 +3,6 @@ on:
   pull_request:
   merge_group:
     types: [checks_requested]
-  push:
-    branches:
-      - 'mergify/**'
-      - 'trunk-merge/**'
-      - 'trunk-temp/**'
-      - 'aviator/**'
-      - 'av/**'
 jobs:
   test:
     name: test
@@ -17,9 +10,13 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - name: slow stand-in for pants test (queue runs only)
-        if: ${{ github.event_name == 'merge_group' || github.event_name == 'push' || github.event.pull_request.draft == true }}
+      - name: sleep 60 (stand-in for the real suite)
+        run: echo "start $(date -u +%T) event=${{ github.event_name }} head=${{ github.head_ref }}"; sleep 60
+      - name: queue-only failure (file *-bad.txt present in a merged/queue context)
         run: |
-          echo "slow step start $(date -u +%T)"; sleep 150; echo "slow step end $(date -u +%T)"
-      - name: one-head check
-        run: python3 check_one_head.py
+          if ls cases/*-bad.txt >/dev/null 2>&1; then
+            case "${{ github.event_name }}:${{ github.head_ref }}" in
+              merge_group:*|pull_request:mergify/*|pull_request:trunk-*|pull_request:trunk/*) echo "bad file in queue context"; exit 1;;
+            esac
+          fi
+          echo ok
