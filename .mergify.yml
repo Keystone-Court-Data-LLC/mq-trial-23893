@@ -1,0 +1,14 @@
+queue_rules:
+  - name: default
+    merge_conditions:
+      - check-success=test
+    batch_size: 5
+    batch_max_wait_time: 60 s
+    merge_method: squash
+merge_queue:
+  max_parallel_checks: 5
+priority_rules:
+  - name: urgent
+    conditions:
+      - label = urgent
+    priority: high
